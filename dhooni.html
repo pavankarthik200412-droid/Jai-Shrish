@@ -14,6 +14,9 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: 1fr auto;
       background: #000;
     }
 
@@ -22,8 +25,6 @@
     }
 
     .gift-screen {
-      min-height: 100vh;
-      min-height: 100svh;
       display: grid;
       place-items: center;
       padding: 2.5rem 1.25rem;
@@ -72,7 +73,8 @@
 
     .gift-button:focus-visible,
     .music-trigger:focus-visible,
-    .open-another:focus-visible {
+    .open-another:focus-visible,
+    .count-button:focus-visible {
       outline: 2px solid #ffe2a2;
       outline-offset: 4px;
     }
@@ -104,7 +106,6 @@
     }
 
     .reveal {
-      min-height: 100svh;
       display: grid;
       grid-template-rows: auto minmax(0, 1fr) auto;
       justify-items: center;
@@ -137,7 +138,7 @@
       display: block;
       align-self: center;
       max-width: min(100%, 56rem);
-      max-height: max(10rem, calc(100svh - 11rem));
+      max-height: max(10rem, calc(100svh - 15rem));
       object-fit: contain;
     }
 
@@ -154,6 +155,53 @@
 
     .audio-status:not(:empty) {
       margin-bottom: 0.75rem;
+    }
+
+    .count {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem 1.25rem;
+      padding: 1rem;
+      border-top: 1px solid #e0b67955;
+      background: #18090e;
+      color: #fff5df;
+    }
+
+    .count h2 {
+      font: normal 1.5rem Georgia, serif;
+    }
+
+    .count-options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .count-button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      padding-inline: 0.85rem;
+      border: 1px solid #e0b67966;
+      border-radius: 999px;
+      background: #35101b;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .count-button:hover,
+    .count-button[aria-pressed="true"] {
+      background: #f7d79b;
+      color: #34101b;
+    }
+
+    .focus-status:not(:empty) {
+      flex-basis: 100%;
+      text-align: center;
+      font-size: 0.875rem;
     }
   </style>
 </head>
@@ -175,11 +223,16 @@
     <video class="reveal-media" id="reveal-video" src="sh-muted.mp4" controls muted playsinline preload="none" aria-label="SH" hidden></video>
     <div>
       <p class="audio-status" id="audio-status" role="status"></p>
-      <button class="gift-label open-another" id="open-another" type="button">Open another gift</button>
+      <button class="gift-label open-another" id="open-another" type="button">Back to gift</button>
     </div>
   </main>
-  <audio id="original-voice" src="shrishj.mp3" preload="none"></audio>
-  <audio id="sh-audio" src="sh-audio.m4a" preload="none"></audio>
+  <footer class="count">
+    <h2 id="count-heading">Count</h2>
+    <div class="count-options" id="count-options" role="group" aria-labelledby="count-heading"></div>
+    <button class="count-button" id="focus-toggle" type="button">Enter focus mode</button>
+    <p class="focus-status" id="focus-status" role="status"></p>
+  </footer>
+  <audio id="photo-audio" preload="none"></audio>
   <script>
     const giftScreen = document.getElementById("gift-screen");
     const openGift = document.getElementById("open-gift");
@@ -189,100 +242,111 @@
     const revealPhoto = document.getElementById("reveal-photo");
     const revealVideo = document.getElementById("reveal-video");
     const openAnother = document.getElementById("open-another");
-    const originalVoice = document.getElementById("original-voice");
-    const shAudio = document.getElementById("sh-audio");
+    const photoAudio = document.getElementById("photo-audio");
     const audioStatus = document.getElementById("audio-status");
+    const countOptions = document.getElementById("count-options");
+    const focusToggle = document.getElementById("focus-toggle");
+    const focusStatus = document.getElementById("focus-status");
 
-    const surprises = [
-      {
-        image: "main.jpeg",
-        title: revealHeading.textContent,
-        audio: originalVoice
-      },
-      { image: "6.jpeg", title: "Scooter Break" },
-      { image: "4.jpeg", title: "Ready to Roll" },
-      { image: "3.jpeg", title: "Campus Candid" },
-      { image: "1.jpeg", title: "Side Profile" },
-      { image: "2.jpeg", title: "Jungle Mode" },
-      { image: "5.jpeg", title: "Vaayele Vidu Le" },
-      { image: "7.jpeg", title: "The Sage Edit" },
-      { image: "8.jpeg", title: "Online Class Throwback" },
-      { title: "SH", video: true }
+    const original = { image: "main.jpeg", title: revealHeading.textContent, audio: "shrishj.mp3", label: "Original" };
+    const choices = [
+      original,
+      { number: 2, image: "2.jpeg", title: "Jungle Mode", audio: "photo-2-audio.m4a" },
+      { number: 3, image: "3.jpeg", title: "Campus Candid", audio: "photo-3-audio.m4a" },
+      { number: 4, image: "4.jpeg", title: "Ready to Roll", audio: "photo-4-audio.m4a", rate: 1.5, loop: true },
+      { number: 5, image: "5.jpeg", title: "Vaayele Vidu Le", audio: "photo-5-audio.m4a" },
+      { number: 6, image: "6.jpeg", title: "Scooter Break", audio: "photo-6-audio.m4a" },
+      { number: 7, image: "7.jpeg", title: "The Sage Edit", audio: "photo-7-audio.m4a" },
+      { number: 8, image: "8.jpeg", title: "Online Class Throwback" },
+      { label: "SH", title: "SH", video: true }
     ];
-    const allIndices = surprises.map((_, index) => index);
-    const storageKey = "jai-shrish-gift-rotation";
-    let remaining = [];
-    let last = -1;
-    let activeAudio = null;
+    let selected = null;
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (saved && allIndices.includes(saved.last) && Array.isArray(saved.remaining) &&
-          saved.remaining.every((index) => allIndices.includes(index) && index !== saved.last)) {
-        remaining = [...new Set(saved.remaining)];
-        last = saved.last;
-      }
-    } catch {
-      // Keep rotating in memory if storage is unavailable.
-    }
+    const countButtons = choices.map((choice) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "count-button";
+      button.textContent = choice.label ?? String(choice.number);
+      button.setAttribute("aria-label", choice.label ?? `Photo ${choice.number}`);
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => showReveal(choice));
+      countOptions.append(button);
+      return button;
+    });
 
-    function drawSurprise() {
-      if (remaining.length === 0) remaining = [...allIndices];
-      const choices = remaining.filter((index) => index !== last);
-      const index = choices[Math.floor(Math.random() * choices.length)];
-      remaining = remaining.filter((candidate) => candidate !== index);
-      last = index;
-      try {
-        localStorage.setItem(storageKey, JSON.stringify({ remaining, last }));
-      } catch {
-        // Gift openings still work without storage.
-      }
-      return surprises[index];
+    function stopReveal() {
+      if (!selected) return;
+      const media = selected.video ? revealVideo : photoAudio;
+      media.pause();
+      media.currentTime = 0;
+      countButtons[choices.indexOf(selected)].setAttribute("aria-pressed", "false");
+      selected = null;
+      audioStatus.textContent = "";
     }
 
     function playPhotoAudio() {
-      if (!activeAudio) return;
-      const audio = activeAudio;
+      const choice = selected;
+      if (!choice || choice.video) return;
       audioStatus.textContent = "";
-      audio.play().catch((error) => {
-        if (activeAudio === audio && error.name !== "AbortError") {
+      photoAudio.play().catch((error) => {
+        if (selected === choice && error.name !== "AbortError") {
           audioStatus.textContent = "Tap the photo to try playing its audio again.";
         }
       });
     }
 
-    openGift.addEventListener("click", () => {
-      const surprise = drawSurprise();
-      revealHeading.textContent = surprise.title;
-      photoButton.hidden = Boolean(surprise.video);
-      revealVideo.hidden = !surprise.video;
+    function showReveal(choice) {
+      stopReveal();
+      selected = choice;
+      countButtons[choices.indexOf(choice)].setAttribute("aria-pressed", "true");
+      revealHeading.textContent = choice.title;
+      photoButton.hidden = Boolean(choice.video);
+      revealVideo.hidden = !choice.video;
       giftScreen.hidden = true;
       giftReveal.hidden = false;
 
-      if (surprise.video) {
+      if (choice.video) {
         revealVideo.play().catch(() => {
           // The video's built-in play button remains available.
         });
       } else {
-        revealPhoto.src = surprise.image;
-        revealPhoto.alt = surprise.title;
-        activeAudio = surprise.audio ?? shAudio;
+        revealPhoto.src = choice.image;
+        revealPhoto.alt = choice.title;
+        photoAudio.src = choice.audio ?? "sh-audio.m4a";
+        photoAudio.defaultPlaybackRate = choice.rate ?? 1;
+        photoAudio.playbackRate = photoAudio.defaultPlaybackRate;
+        photoAudio.loop = choice.loop ?? false;
         playPhotoAudio();
       }
-      revealHeading.focus({ preventScroll: true });
-    });
+      revealHeading.focus();
+    }
 
+    openGift.addEventListener("click", () => showReveal(original));
     photoButton.addEventListener("click", playPhotoAudio);
 
     openAnother.addEventListener("click", () => {
-      const media = activeAudio ?? revealVideo;
-      media.pause();
-      media.currentTime = 0;
-      activeAudio = null;
-      audioStatus.textContent = "";
+      stopReveal();
       giftReveal.hidden = true;
       giftScreen.hidden = false;
-      openGift.focus({ preventScroll: true });
+      openGift.focus();
+    });
+
+    focusToggle.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === document.documentElement) {
+          await document.exitFullscreen();
+        } else {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch {
+        focusStatus.textContent = "Could not change fullscreen mode in this browser window.";
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      const focused = document.fullscreenElement === document.documentElement;
+      focusToggle.textContent = focused ? "Exit focus mode" : "Enter focus mode";
+      focusStatus.textContent = focused ? "Press Esc to leave fullscreen." : "";
     });
   </script>
 </body>
