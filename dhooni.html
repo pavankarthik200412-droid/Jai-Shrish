@@ -74,7 +74,7 @@
     .gift-button:focus-visible,
     .music-trigger:focus-visible,
     .open-another:focus-visible,
-    .count-button:focus-visible {
+    .focus-toggle:focus-visible {
       outline: 2px solid #ffe2a2;
       outline-offset: 4px;
     }
@@ -157,7 +157,7 @@
       margin-bottom: 0.75rem;
     }
 
-    .count {
+    .focus-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -169,19 +169,7 @@
       color: #fff5df;
     }
 
-    .count h2 {
-      font: normal 1.5rem Georgia, serif;
-    }
-
-    .count-options {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    .count-button {
-      min-width: 2.75rem;
+    .focus-toggle {
       min-height: 2.75rem;
       padding-inline: 0.85rem;
       border: 1px solid #e0b67966;
@@ -192,8 +180,7 @@
       cursor: pointer;
     }
 
-    .count-button:hover,
-    .count-button[aria-pressed="true"] {
+    .focus-toggle:hover {
       background: #f7d79b;
       color: #34101b;
     }
@@ -226,10 +213,8 @@
       <button class="gift-label open-another" id="open-another" type="button">Back to gift</button>
     </div>
   </main>
-  <footer class="count">
-    <h2 id="count-heading">Count</h2>
-    <div class="count-options" id="count-options" role="group" aria-labelledby="count-heading"></div>
-    <button class="count-button" id="focus-toggle" type="button">Enter focus mode</button>
+  <footer class="focus-controls">
+    <button class="focus-toggle" id="focus-toggle" type="button">Enter focus mode</button>
     <p class="focus-status" id="focus-status" role="status"></p>
   </footer>
   <audio id="photo-audio" preload="none"></audio>
@@ -244,42 +229,55 @@
     const openAnother = document.getElementById("open-another");
     const photoAudio = document.getElementById("photo-audio");
     const audioStatus = document.getElementById("audio-status");
-    const countOptions = document.getElementById("count-options");
     const focusToggle = document.getElementById("focus-toggle");
     const focusStatus = document.getElementById("focus-status");
 
-    const original = { image: "main.jpeg", title: revealHeading.textContent, audio: "shrishj.mp3", label: "Original" };
     const choices = [
-      original,
-      { number: 2, image: "2.jpeg", title: "Jungle Mode", audio: "photo-2-audio.m4a" },
-      { number: 3, image: "3.jpeg", title: "Campus Candid", audio: "photo-3-audio.m4a" },
-      { number: 4, image: "4.jpeg", title: "Ready to Roll", audio: "photo-4-audio.m4a", rate: 1.5, loop: true },
-      { number: 5, image: "5.jpeg", title: "Vaayele Vidu Le", audio: "photo-5-audio.m4a" },
-      { number: 6, image: "6.jpeg", title: "Scooter Break", audio: "photo-6-audio.m4a" },
-      { number: 7, image: "7.jpeg", title: "The Sage Edit", audio: "photo-7-audio.m4a" },
-      { number: 8, image: "8.jpeg", title: "Online Class Throwback" },
-      { label: "SH", title: "SH", video: true }
+      { image: "main.jpeg", title: revealHeading.textContent, audio: "shrishj.mp3" },
+      { image: "2.jpeg", title: "Jungle Mode", audio: "photo-2-audio.m4a" },
+      { image: "3.jpeg", title: "Campus Candid", audio: "photo-3-audio.m4a" },
+      { image: "4.jpeg", title: "Ready to Roll", audio: "photo-4-audio.m4a", rate: 1.5, loop: true },
+      { image: "5.jpeg", title: "Vaayele Vidu Le", audio: "photo-5-audio.m4a" },
+      { image: "6.jpeg", title: "Scooter Break", audio: "photo-6-audio.m4a" },
+      { image: "7.jpeg", title: "The Sage Edit", audio: "photo-7-audio.m4a" },
+      { image: "8.jpeg", title: "Online Class Throwback" },
+      { title: "SH", video: true }
     ];
+    const choiceIds = choices.map((choice) => choice.image ?? "sh-video");
+    const rotationKey = "jai-shrish-seen-gifts";
+    let seen = [];
     let selected = null;
 
-    const countButtons = choices.map((choice) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "count-button";
-      button.textContent = choice.label ?? String(choice.number);
-      button.setAttribute("aria-label", choice.label ?? `Photo ${choice.number}`);
-      button.setAttribute("aria-pressed", "false");
-      button.addEventListener("click", () => showReveal(choice));
-      countOptions.append(button);
-      return button;
-    });
+    function drawGift() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(rotationKey));
+        if (Array.isArray(saved)) {
+          seen = [...new Set(saved.filter((id) => choiceIds.includes(id)))];
+        }
+      } catch {
+        // Keep the current rotation in memory when storage is unavailable.
+      }
+
+      const previous = seen.at(-1);
+      if (seen.length === choices.length) seen = [];
+      const unseen = choiceIds.filter((id) => !seen.includes(id));
+      const candidates = seen.length === 0 ? unseen.filter((id) => id !== previous) : unseen;
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      seen.push(next);
+
+      try {
+        localStorage.setItem(rotationKey, JSON.stringify(seen));
+      } catch {
+        // The rotation still works until the page is reloaded.
+      }
+      return choices[choiceIds.indexOf(next)];
+    }
 
     function stopReveal() {
       if (!selected) return;
       const media = selected.video ? revealVideo : photoAudio;
       media.pause();
       media.currentTime = 0;
-      countButtons[choices.indexOf(selected)].setAttribute("aria-pressed", "false");
       selected = null;
       audioStatus.textContent = "";
     }
@@ -298,7 +296,6 @@
     function showReveal(choice) {
       stopReveal();
       selected = choice;
-      countButtons[choices.indexOf(choice)].setAttribute("aria-pressed", "true");
       revealHeading.textContent = choice.title;
       photoButton.hidden = Boolean(choice.video);
       revealVideo.hidden = !choice.video;
@@ -321,7 +318,7 @@
       revealHeading.focus();
     }
 
-    openGift.addEventListener("click", () => showReveal(original));
+    openGift.addEventListener("click", () => showReveal(drawGift()));
     photoButton.addEventListener("click", playPhotoAudio);
 
     openAnother.addEventListener("click", () => {
