@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moments &amp; Memes — Photo Gallery</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #121826;
+      --surface-hover: #1a2234;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --accent-2: #a78bfa;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(167, 139, 250, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.06), transparent 40%);
+      background-attachment: fixed;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    /* Hero Header */
+    header {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(120deg, #ffffff 0%, #bae6fd 52%, #ddd6fe 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(0.98rem, 2vw, 1.1rem);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      margin-bottom: 28px;
+      background: rgba(18, 24, 38, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      color: #08101c;
+      background: linear-gradient(120deg, var(--accent), #7dd3fc);
+      border-color: transparent;
+      box-shadow: 0 4px 18px var(--accent-glow);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      color: var(--text);
+      background: linear-gradient(120deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.22));
+      border-color: rgba(125, 211, 252, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(120deg, rgba(56, 189, 248, 0.32), rgba(167, 139, 250, 0.34));
+      border-color: rgba(125, 211, 252, 0.6);
+    }
+
+    /* Gallery Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-5px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.15);
+      outline: none;
+    }
+
+    .card-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      background: #070a12;
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .card-media.contain img {
+      object-fit: contain;
+      object-position: center;
+      padding: 12px;
+      background: #000000;
+    }
+
+    .card:hover .card-media img {
+      transform: scale(1.05);
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 8, 15, 0.92);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .lightbox.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-top {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 102;
+    }
+
+    .counter {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .lightbox-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lightbox-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 980px;
+      max-height: 76vh;
+      margin-top: 28px;
+    }
+
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 74vh;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: #000000;
+      object-fit: contain;
+    }
+
+    .nav-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 102;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(18, 24, 38, 0.8);
+      color: var(--text);
+      font-size: 1.4rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .nav-prev { left: 18px; }
+    .nav-next { right: 18px; }
+
+    .lightbox-caption {
+      margin-top: 16px;
+      text-align: center;
+      max-width: 640px;
+    }
+
+    .lightbox-caption h2 {
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+
+    .lightbox-caption p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .progress-track {
+      width: min(320px, 80vw);
+      height: 3px;
+      margin-top: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .progress-track.active {
+      opacity: 1;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 28px 14px 48px;
+      }
+
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .nav-btn {
+        width: 40px;
+        height: 40px;
+      }
+
+      .nav-prev { left: 10px; }
+      .nav-next { right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge"><span class="badge-dot"></span> <span id="photo-count">8 Photos</span></div>
+      <h1>Moments &amp; Memes</h1>
+      <p class="subtitle">A clean, interactive gallery of snapshots, edits, and throwback screenshots. Click any card to view it full-size or launch the slideshow.</p>
+    </header>
+
+    <div class="controls" role="region" aria-label="Gallery controls">
+      <div class="filters" id="filter-bar">
+        <button class="btn active" type="button" data-filter="all">All</button>
+        <button class="btn" type="button" data-filter="Friends & Candid">Friends &amp; Candid</button>
+        <button class="btn" type="button" data-filter="Memes & Edits">Memes &amp; Edits</button>
+        <button class="btn" type="button" data-filter="Screenshots">Screenshots</button>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="shuffle-btn">Shuffle</button>
+        <button class="btn btn-primary" type="button" id="slideshow-btn">Start Slideshow</button>
+      </div>
+    </div>
+
+    <main>
+      <div class="grid" id="gallery-grid" aria-live="polite"></div>
+    </main>
+
+    <footer>
+      <p>Use arrow keys (&#8592; / &#8594;) to browse inside the viewer, and <strong>Esc</strong> to close.</p>
+    </footer>
+  </div>
+
+  <!-- Fullscreen Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <div class="lightbox-top">
+      <div class="counter" id="lb-counter">1 / 8</div>
+      <div class="lightbox-controls">
+        <button class="btn btn-primary" type="button" id="lb-autoplay">Auto Play</button>
+        <button class="btn" type="button" id="lb-close">Close (Esc)</button>
+      </div>
+    </div>
+
+    <button class="nav-btn nav-prev" type="button" id="lb-prev" aria-label="Previous image">&#8249;</button>
+    <div class="lightbox-stage">
+      <img id="lb-image" src="" alt="">
+    </div>
+    <button class="nav-btn nav-next" type="button" id="lb-next" aria-label="Next image">&#8250;</button>
+
+    <div class="lightbox-caption">
+      <h2 id="lb-title"></h2>
+      <p id="lb-desc"></p>
+    </div>
+    <div class="progress-track" id="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_ITEMS = [
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.57.14 AM.jpeg",
+        title: "Scooter Break",
+        category: "Friends & Candid",
+        desc: "Outdoor hangout by the bikes with a purple water bottle.",
+        fit: "cover"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.56.59 AM.jpeg",
+        title: "Ready to Roll",
+        category: "Friends & Candid",
+        desc: "Mid-smile candid on the scooter.",
+        fit: "cover"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.56.58 AM.jpeg",
+        title: "Campus Candid",
+        category: "Friends & Candid",
+        desc: "Sunny close-up snapshot between classes.",
+        fit: "cover"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.56.57 AM.jpeg",
+        title: "Side Profile",
+        category: "Friends & Candid",
+        desc: "Quick indoor candid portrait.",
+        fit: "cover"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.56.58 AM (1).jpeg",
+        title: "Jungle Mode",
+        category: "Memes & Edits",
+        desc: "Tiger edit straight out of the group chat.",
+        fit: "cover"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.57.14 AM (1).jpeg",
+        title: "Vaayele Vidu Le",
+        category: "Memes & Edits",
+        desc: "Classic reaction sticker.",
+        fit: "contain"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.57.16 AM (1).jpeg",
+        title: "The Sage Edit",
+        category: "Memes & Edits",
+        desc: "Throwback post screenshot from the feed.",
+        fit: "contain"
+      },
+      {
+        file: "WhatsApp Image 2026-12-27 at 12.57.17 AM.jpeg",
+        title: "Online Class Throwback",
+        category: "Screenshots",
+        desc: "English Meeting XI B — 43 attendees.",
+        fit: "contain"
+      }
+    ];
+
+    let items = [...INITIAL_ITEMS];
+    let activeFilter = "all";
+    let visibleItems = [...items];
+    let currentIndex = 0;
+    let slideTimer = null;
+    let progressAnim = null;
+
+    const grid = document.getElementById("gallery-grid");
+    const countBadge = document.getElementById("photo-count");
+    const filterBar = document.getElementById("filter-bar");
+    const shuffleBtn = document.getElementById("shuffle-btn");
+    const slideshowBtn = document.getElementById("slideshow-btn");
+
+    const lightbox = document.getElementById("lightbox");
+    const lbImage = document.getElementById("lb-image");
+    const lbTitle = document.getElementById("lb-title");
+    const lbDesc = document.getElementById("lb-desc");
+    const lbCounter = document.getElementById("lb-counter");
+    const lbAutoplay = document.getElementById("lb-autoplay");
+    const lbClose = document.getElementById("lb-close");
+    const lbPrev = document.getElementById("lb-prev");
+    const lbNext = document.getElementById("lb-next");
+    const progressTrack = document.getElementById("progress-track");
+    const progressFill = document.getElementById("progress-fill");
+
+    function renderGrid() {
+      visibleItems = activeFilter === "all"
+        ? [...items]
+        : items.filter((item) => item.category === activeFilter);
+
+      countBadge.textContent = `${visibleItems.length} ${visibleItems.length === 1 ? "Photo" : "Photos"}`;
+      grid.innerHTML = "";
+
+      visibleItems.forEach((item, index) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `Open ${item.title}`);
+
+        const media = document.createElement("div");
+        media.className = `card-media${item.fit === "contain" ? " contain" : ""}`;
+
+        const img = document.createElement("img");
+        img.src = item.file;
+        img.alt = item.title;
+        img.loading = "lazy";
+
+        const tag = document.createElement("span");
+        tag.className = "card-tag";
+        tag.textContent = item.category;
+
+        media.append(img, tag);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.title;
+
+        const desc = document.createElement("div");
+        desc.className = "card-desc";
+        desc.textContent = item.desc;
+
+        body.append(title, desc);
+        card.append(media, body);
+
+        card.addEventListener("click", () => openLightbox(index));
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openLightbox(index);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function updateLightbox() {
+      const item = visibleItems[currentIndex];
+      if (!item) return;
+      lbImage.src = item.file;
+      lbImage.alt = item.title;
+      lbTitle.textContent = item.title;
+      lbDesc.textContent = item.desc;
+      lbCounter.textContent = `${currentIndex + 1} / ${visibleItems.length}`;
+    }
+
+    function openLightbox(index, startAuto = false) {
+      if (!visibleItems.length) return;
+      currentIndex = index;
+      updateLightbox();
+      lightbox.classList.add("open");
+      document.body.style.overflow = "hidden";
+      if (startAuto) {
+        startSlideshow();
+      }
+    }
+
+    function closeLightbox() {
+      stopSlideshow();
+      lightbox.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function stepSlide(delta) {
+      if (!visibleItems.length) return;
+      currentIndex = (currentIndex + delta + visibleItems.length) % visibleItems.length;
+      updateLightbox();
+      if (slideTimer) {
+        restartProgressBar();
+      }
+    }
+
+    function restartProgressBar() {
+      if (progressAnim) progressAnim.cancel();
+      progressFill.style.width = "0%";
+      progressAnim = progressFill.animate(
+        [{ width: "0%" }, { width: "100%" }],
+        { duration: 3000, easing: "linear", fill: "forwards" }
+      );
+    }
+
+    function startSlideshow() {
+      stopSlideshow();
+      lbAutoplay.textContent = "Pause";
+      lbAutoplay.classList.add("active");
+      progressTrack.classList.add("active");
+      restartProgressBar();
+      slideTimer = setInterval(() => {
+        stepSlide(1);
+      }, 3000);
+    }
+
+    function stopSlideshow() {
+      if (slideTimer) {
+        clearInterval(slideTimer);
+        slideTimer = null;
+      }
+      if (progressAnim) {
+        progressAnim.cancel();
+        progressAnim = null;
+      }
+      lbAutoplay.textContent = "Auto Play";
+      lbAutoplay.classList.remove("active");
+      progressTrack.classList.remove("active");
+      progressFill.style.width = "0%";
+    }
+
+    filterBar.addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-filter]");
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      filterBar.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGrid();
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      renderGrid();
+    });
+
+    slideshowBtn.addEventListener("click", () => openLightbox(0, true));
+
+    lbClose.addEventListener("click", closeLightbox);
+    lbPrev.addEventListener("click", () => stepSlide(-1));
+    lbNext.addEventListener("click", () => stepSlide(1));
+    lbAutoplay.addEventListener("click", () => {
+      if (slideTimer) {
+        stopSlideshow();
+      } else {
+        startSlideshow();
+      }
+    });
+
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) {
+        closeLightbox();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (event.key === "Escape") closeLightbox();
+      if (event.key === "ArrowLeft") stepSlide(-1);
+      if (event.key === "ArrowRight") stepSlide(1);
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>

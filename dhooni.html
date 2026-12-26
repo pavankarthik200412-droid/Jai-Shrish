@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAI Shrish</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: #000;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .gift-screen {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 2.5rem 1.25rem;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      text-align: center;
+      color: #fff5df;
+      background:
+        radial-gradient(ellipse at 50% 48%, #671e2c 0%, #35101b 52%, #18090e 93%);
+    }
+
+    .gift-screen::before {
+      content: "";
+      position: absolute;
+      inset: clamp(0.75rem, 2.5vw, 1.75rem);
+      z-index: -1;
+      border: 1px solid #e0b67955;
+      border-radius: 1rem;
+      pointer-events: none;
+    }
+
+    .gift-content {
+      display: grid;
+      justify-items: center;
+      gap: 0.75rem;
+    }
+
+    .gift-heading {
+      font: normal clamp(2.5rem, 7vw, 5.5rem)/1 Georgia, serif;
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+    }
+
+    .gift-button {
+      display: grid;
+      justify-items: center;
+      gap: 1rem;
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 1rem;
+    }
+
+    .gift-button:focus-visible,
+    .music-trigger:focus-visible {
+      outline: 2px solid #ffe2a2;
+      outline-offset: 4px;
+    }
+
+    .gift-art {
+      display: block;
+      width: min(78vw, 48svh, 25rem);
+      height: auto;
+      filter: drop-shadow(0 1.25rem 1.5rem #100309a0);
+      transition: transform 220ms ease;
+    }
+
+    .gift-button:hover .gift-art,
+    .gift-button:focus-visible .gift-art {
+      transform: translateY(-0.35rem) scale(1.025);
+    }
+
+    .gift-label {
+      display: block;
+      padding: 0.9rem 1.55rem;
+      border-radius: 999px;
+      background: #f7d79b;
+      color: #34101b;
+      font-weight: 700;
+    }
+
+    .gift-button:hover .gift-label {
+      background: #ffe6b7;
+    }
+
+    .reveal {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+      text-align: center;
+      animation: reveal-in 450ms ease-out both;
+    }
+
+    @keyframes reveal-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gift-art { transition: none; }
+      .reveal { animation: none; }
+    }
+
+    .music-trigger {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: min(100vw, 100vh);
+      height: min(100vw, 100vh);
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    .music-trigger img {
+      display: block;
+      width: 100%;
+    }
+
+    .reveal-heading {
+      position: relative;
+      pointer-events: none;
+      color: #ffffff;
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .audio-status {
+      position: fixed;
+      bottom: 1rem;
+      inset-inline: 1rem;
+      color: #fff;
+      text-shadow: 0 1px 4px #000;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="gift-screen" id="gift-screen">
+    <div class="gift-content">
+      <h1 class="gift-heading">A Christmas gift</h1>
+      <button class="gift-button" id="open-gift" type="button">
+        <img class="gift-art" src="christmas-gift.png" alt="" width="1254" height="1254">
+        <span class="gift-label">Click to unlock your gift</span>
+      </button>
+    </div>
+  </main>
+  <main class="reveal" id="gift-reveal" hidden>
+    <button class="music-trigger" type="button" aria-label="Play music">
+      <img src="WhatsApp Image 2026-12-27 at 12.57.16 AM.jpeg" alt="">
+    </button>
+    <h1 class="reveal-heading" tabindex="-1">Fuck me DAD of DADS</h1>
+    <p class="audio-status" id="audio-status" role="status"></p>
+  </main>
+  <audio id="image-music" src="shrishj.mp3" preload="none"></audio>
+  <script>
+    const giftScreen = document.getElementById("gift-screen");
+    const openGift = document.getElementById("open-gift");
+    const giftReveal = document.getElementById("gift-reveal");
+    const revealHeading = document.querySelector(".reveal-heading");
+    const imageButton = document.querySelector(".music-trigger");
+    const imageMusic = document.getElementById("image-music");
+    const audioStatus = document.getElementById("audio-status");
+
+    function playMusic() {
+      audioStatus.textContent = "";
+      imageMusic.play().catch(() => {
+        audioStatus.textContent = "Tap the image to try playing the audio again.";
+      });
+    }
+
+    openGift.addEventListener("click", () => {
+      giftScreen.hidden = true;
+      giftReveal.hidden = false;
+      playMusic();
+      revealHeading.focus({ preventScroll: true });
+    });
+
+    imageButton.addEventListener("click", playMusic);
+  </script>
+</body>
+</html>
